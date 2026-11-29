@@ -537,6 +537,36 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % Macros for indentation  lines
 %
+% Remove a dynamically created totcounter (base and its @totc twin) from the
+% kernel's checkpoint list \cl@@ckpt.
+% These counters are created inside the bodies of included files; if they
+% stayed in the list, \includeonly would replay the checkpoint of a file that
+% is excluded in the current run and try to \setcounter a counter that does
+% not exist (it is only (re)created by executing the file body). totcount
+% persists the values through its own aux mechanism, so the checkpoint entry
+% is not needed and removal is safe.
+% Note: \@removefromreset does not support the @ckpt list as second argument
+% (it checks whether #2 is a real counter, which @ckpt is not), so the list is
+% edited directly here.
+% The twin name is formed as #1@totc inside the macro body so that it is not
+% glued to something like \thealgpx@indentCount at tokenization time.
+\newcommand{\algpx@removefromckpt}[1]{%
+	\algpx@removefromckpt@one{#1}%
+	\algpx@removefromckpt@one{#1@totc}%
+}
+\newcommand{\algpx@removefromckpt@one}[1]{%
+	\@ifundefined{c@#1}{}{%
+		\begingroup
+		\expandafter\let\csname c@#1\endcsname\@removefromreset
+		\def\@elt##1{%
+			\expandafter\ifx\csname c@##1\endcsname\@removefromreset
+			\else
+				\noexpand\@elt{##1}%
+			\fi}%
+		\expandafter\xdef\csname cl@@ckpt\endcsname{\csname cl@@ckpt\endcsname}%
+		\endgroup}%
+}
+
 % start indented block
 \newcommand{\algpx@startIndent}{%
 	\ifbool{algpx@indLines}{%
@@ -545,6 +575,8 @@
 		% expansion is needed because name contains variable, see
 		% https://tex.stackexchange.com/questions/517559/why-cant-the-name-of-a-totcounter-be-defined-with-a-variable
 		\expanded{\noexpand\newtotcounter{algpx@indentEndPage-\thealgpx@indentCount}}%
+		% remove base counter and its totcount twin from checkpoint list (see \algpx@removefromckpt)
+		\expanded{\noexpand\algpx@removefromckpt{algpx@indentEndPage-\thealgpx@indentCount}}%
 		% set start coordinate here and draw indent line
 		% Note: Draw already here because endIndent could already be called on next page if end is at last line of page.
 		\tikz[overlay,remember picture]{%
@@ -567,6 +599,8 @@
 				% if another line has just ended, use same coordinates as for previous end
 				% to this end, remember index of previous end to use
 				\expanded{\noexpand\newtotcounter{algpx@indentEndCoordIndex-\FSTop{algpx@indentStack}}}%
+				% remove base counter and its totcount twin from checkpoint list (see \algpx@removefromckpt)
+				\expanded{\noexpand\algpx@removefromckpt{algpx@indentEndCoordIndex-\FSTop{algpx@indentStack}}}%
 				\setcounter{algpx@indentEndCoordIndex-\FSTop{algpx@indentStack}}{\thealgpx@lastIndentEnded}%
 			}{%
 				% if not just ended, use current position (0,0) as end
