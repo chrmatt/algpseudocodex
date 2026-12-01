@@ -566,6 +566,44 @@
 		\expandafter\xdef\csname cl@@ckpt\endcsname{\csname cl@@ckpt\endcsname}%
 		\endgroup}%
 }
+% Dynamic totcounters are also (re)created while the main aux file is read at
+% \begin{document} (totcount writes guarded \newcounter lines for their @totc
+% twins into the main aux). Since \newcounter adds every counter to \cl@@ckpt,
+% those twins would be written into the \@setckpt blocks of every included
+% file, and \includeonly replaying the checkpoint of an excluded file would
+% \setcounter a counter that does not exist in the current run.
+% Snapshot the checkpoint list before the aux is read (begindocument/before),
+% then remove from it every counter that appeared while reading the aux
+% (begindocument runs after the aux has been read).
+\newcommand{\algpx@ckpt@snapshot}{%
+	\begingroup
+		\def\@elt##1{\expandafter\xdef\csname algpx@ckpt@pre@##1\endcsname{1}}%
+		\cl@@ckpt
+	\endgroup
+}
+\newcommand{\algpx@ckpt@scrub}{%
+	\begingroup
+		\def\@elt##1{%
+			\expandafter\ifx\csname algpx@ckpt@pre@##1\endcsname\relax
+			\else
+				\noexpand\@elt{##1}%
+			\fi}%
+		\expandafter\xdef\csname cl@@ckpt\endcsname{\cl@@ckpt}%
+	\endgroup
+}
+\AddToHook{begindocument/before}{\algpx@ckpt@snapshot}
+\AddToHook{begindocument}{\algpx@ckpt@scrub}
+% Last line of defense for aux files written before this fix (or by another
+% package with dynamically created counters): the kernel stores the
+% checkpoint of each included file as cp@<file> and executes it when the file
+% is excluded by \includeonly, with a plain \setcounter for every counter.
+% Redefine \@setckpt so that the stored block runs with a guarded \setcounter
+% that silently skips counters not defined in the current run.
+\newcommand{\algpx@ckpt@setcounter}[2]{\@ifundefined{c@#1}{}{\global\csname c@#1\endcsname #2\relax}}
+\newcommand{\algpx@setckpt}[2]{%
+	\global\@namedef{cp@#1}{\begingroup\let\setcounter\algpx@ckpt@setcounter #2\endgroup}%
+}
+\let\@setckpt\algpx@setckpt
 
 % start indented block
 \newcommand{\algpx@startIndent}{%
