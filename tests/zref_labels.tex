@@ -1,0 +1,32 @@
+\documentclass[a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{zref-clever}
+\usepackage{../algpseudocodex}
+
+\zcRefTypeSetup{line}{
+  Name-sg = Line ,
+  name-sg = line ,
+  Name-pl = Lines ,
+  name-pl = lines ,
+}
+
+\begin{document}
+
+\section{Test zref-clever line labels}
+
+\begin{algorithmic}[1]
+	\State first line
+	\For{$i \gets 0$ to $n-1$}\label{lig:for}
+		\State $x \gets x + i$
+	\EndFor
+	\While{$x > 0$}\label{lig:while}
+		\State $x \gets x - 1$
+	\EndWhile
+\end{algorithmic}
+
+The loop starts at \zcref{lig:for} and the inner loop at \zcref{lig:while}.
+One can also write ``line \zref{lig:for}''.
+
+\end{document}

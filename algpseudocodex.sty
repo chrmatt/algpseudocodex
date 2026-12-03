@@ -68,6 +68,39 @@
 \algnewlanguage{pseudocodex}
 \alglanguage{pseudocodex}
 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Cross-references to lines
+%
+% algorithmicx steps the line counter ALG@line with \addtocounter inside the
+% item label box, so \@currentcounter is never set to ALG@line. As a result,
+% a \label placed on a pseudocode line gets no reference type: zref-clever
+% records an empty zc@type and \zcref cannot name it, cleveref does not know
+% the counter, etc. Set \@currentcounter globally at each line step (the step
+% itself runs inside the label box group, hence the global assignment), and
+% restore the previous value when the environment ends.
+\patchcmd{\ALG@step}
+	{\addtocounter{ALG@line}{1}}
+	{\addtocounter{ALG@line}{1}\gdef\@currentcounter{ALG@line}}
+	{}
+	{\PackageError{algpseudocodex}{Could not patch \string\ALG@step}{}}
+\g@addto@macro\ALG@beginalgorithmic{\global\let\algpx@saved@currentcounter\@currentcounter}
+\g@addto@macro\ALG@endalgorithmic{\global\let\@currentcounter\algpx@saved@currentcounter}
+% Reference-type registration. zref-clever adds the zc@type property and a
+% label hook; map the line counter to its reference type "line" (the same
+% type piton uses for its line labels; the type names line/ligne etc. are
+% provided by zref-clever's language files). When cleveref is loaded,
+% declare names for the ALG@line counter type.
+% begindocument/before so that cleveref picks the names up in its own
+% \AtBeginDocument processing of the label type stack.
+\AddToHook{begindocument/before}{%
+	\@ifpackageloaded{zref-clever}{%
+		\zcsetup{countertype={ALG@line=line}}%
+	}{}%
+	\@ifpackageloaded{cleveref}{%
+		\crefname{ALG@line}{line}{lines}%
+	}{}%
+}
+
 % \tikzmark is only available on next compilation; the following command immediately after using it
 \newcommand{\@tikzmarkNow}[2][]{\tikz[overlay,remember picture] \node[#1] (#2) {};}
 
