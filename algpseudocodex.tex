@@ -62,6 +62,24 @@ Pseudocode can be typeset inside a algorithmic blocks:
 \end{verbatim}
 The optional argument specifies how lines are numbered. $0$ means no numbering, $n > 0$ means every $n$th line gets a number. The default is $0$, i.e., no line numbers will be typeset if no optional argument is provided.
 
+\subsection{Cross-Referencing Lines}
+A \verb|\label| placed on a pseudocode line refers to that line's number. The label carries the counter type \texttt{ALG@line}, so cross-reference packages can name it:
+\begin{itemize}
+\item with \texttt{zref-clever}, the counter is mapped to the reference type \texttt{line} (the same type \texttt{piton} uses for its line labels), so \verb|\zcref{...}| prints e.g. \emph{line 2} (or \emph{ligne 2} in French, depending on the language set for zref-clever);
+\item with \texttt{cleveref}, the counter type is given the names \emph{line}/\emph{lines}, so \verb|\cref{...}| prints e.g. \emph{line 2}.
+\end{itemize}
+With plain \texttt{zref} (\texttt{zref-user}), \verb|\zlabel| on a line records the line number as usual; if the counter is needed as well, register a property for it, e.g. in the preamble (note the \verb|\makeatletter|): \verb|\zref@newprop{counter}{\@currentcounter}| and \verb|\zref@addprops\ZREF@mainlist{counter}|, then \verb|\zref[counter]{...}| returns \texttt{ALG@line}.
+
+\begin{verbatim}
+	\begin{algorithmic}[1]
+	    \For{$i \gets 0$ à $n-1$}\label{lig:for}
+	        \State $x \gets x + i$
+	    \EndFor
+	\end{algorithmic}
+	The loop starts at \zcref{lig:for}.
+\end{verbatim}
+Both mappings are set up automatically when the respective package is loaded and can be changed afterwards, e.g. \verb|\zcsetup{countertype={ALG@line=...}}| for zref-clever.
+
 \subsection{Simple Statements and Commands}
 Statements start with \verb|\State|. The command \verb|\Statex| can be used to start a new line that does not get a new line number.
 
