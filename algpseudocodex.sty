@@ -27,7 +27,6 @@
 \RequirePackage{fifo-stack}
 \RequirePackage{varwidth}
 \RequirePackage{tabto}
-\RequirePackage{totcount}
 \RequirePackage{tikz}
 \usetikzlibrary{calc,fit,tikzmark}
 
@@ -537,14 +536,23 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % Macros for indentation  lines
 %
+% Use the main aux so skipped files cannot overwrite reused block indices.
+% Expand the stack index immediately, before the block is popped.
+\newcommand{\algpx@saveIndentEnd}[2]{%
+	\if@filesw
+		\immediate\write\@mainaux{%
+			\string\csgdef{algpx@indentEnd#1-\FSTop{algpx@indentStack}}{#2}}%
+	\fi
+}
+
+% Use #3 when the previous run has no entry for this block.
+\newcommand{\algpx@indentEndValue}[3]{%
+	\ifcsdef{algpx@indentEnd#1-#2}{\csuse{algpx@indentEnd#1-#2}}{#3}%
+}
+
 % start indented block
 \newcommand{\algpx@startIndent}{%
 	\ifbool{algpx@indLines}{%
-		% Define counter for the page on which this indent line ends.
-		% The use of totcount ensures the last value is preserved during compilations and thus can be used before setting it.
-		% expansion is needed because name contains variable, see
-		% https://tex.stackexchange.com/questions/517559/why-cant-the-name-of-a-totcounter-be-defined-with-a-variable
-		\expanded{\noexpand\newtotcounter{algpx@indentEndPage-\thealgpx@indentCount}}%
 		% set start coordinate here and draw indent line
 		% Note: Draw already here because endIndent could already be called on next page if end is at last line of page.
 		\tikz[overlay,remember picture]{%
@@ -560,14 +568,12 @@
 % optional argument 1 means that only interrupted by else, 2 means ended with until
 \newcommand{\algpx@endIndent}[1][0]{%
 	\ifbool{algpx@indLines}{%
-		% remember on which page indent line ends (remembered through compiliations because we use totcount)
-		\setcounter{algpx@indentEndPage-\FSTop{algpx@indentStack}}{\value{algpx@pageCount}}%
+		\algpx@saveIndentEnd{Page}{\number\value{algpx@pageCount}}%
 		\tikz[overlay,remember picture]{%
 			\ifboolexpr{bool{algpx@indJustEnded} and test{\ifstrequal{#1}{0}}}{%
 				% if another line has just ended, use same coordinates as for previous end
 				% to this end, remember index of previous end to use
-				\expanded{\noexpand\newtotcounter{algpx@indentEndCoordIndex-\FSTop{algpx@indentStack}}}%
-				\setcounter{algpx@indentEndCoordIndex-\FSTop{algpx@indentStack}}{\thealgpx@lastIndentEnded}%
+				\algpx@saveIndentEnd{CoordIndex}{\thealgpx@lastIndentEnded}%
 			}{%
 				% if not just ended, use current position (0,0) as end
 				\ifboolexpr{bool{algpx@noEnd} and test{\ifstrequal{#1}{0}}}{%
@@ -603,18 +609,12 @@
 % Draw indent line with index #1 and start coordinate (#2).
 % To be called inside a TikZ picture.
 \newcommand{\algpx@drawIndentLine}[2]{%
-	\ifnumcomp{\totvalue{algpx@indentEndPage-#1}}{>}{\value{algpx@pageCount}}{%
+	\ifnumcomp{\algpx@indentEndValue{Page}{#1}{-1}}{>}{\value{algpx@pageCount}}{%
 		% if indentation does not end on the same page, draw line to end of page with x position of start
 		\coordinate (algpx@indentEndCoord) at (#2 |- {pic cs:algpx@pageSouth-\thealgpx@pageCount});%
 	}{%
-		% otherwise, indentation ends on same page
-		\@ifundefined{c@algpx@indentEndCoordIndex-#1@totc}{%
-			% if no indentEndCoordIndex is stored, just use stored end position
-			\coordinate (algpx@indentEndCoord) at (pic cs:algpx@indentEnd-#1);%
-		}{%
-			% if indentEndCoordIndex is defined, another line has just ended and we use the same y coordinates as for previous end
-			\coordinate (algpx@indentEndCoord) at (pic cs:algpx@indentEnd-\the\totvalue{algpx@indentEndCoordIndex-#1});%
-		}%
+		% Use this block's end position unless it shares one with another block.
+		\coordinate (algpx@indentEndCoord) at (pic cs:algpx@indentEnd-\algpx@indentEndValue{CoordIndex}{#1}{#1});%
 	}{}%
 	% Only draw if there is minimum distance between start and end
 	\pgfextracty{\algpx@indStartY}{\pgfpointanchor{#2}{center}}%
