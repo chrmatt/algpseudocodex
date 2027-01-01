@@ -536,11 +536,11 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % Macros for indentation  lines
 %
-% Save the end position for the next run in the current file's aux.
+% Use the main aux so skipped files cannot overwrite reused block indices.
 % Expand the stack index immediately, before the block is popped.
 \newcommand{\algpx@saveIndentEnd}[2]{%
 	\if@filesw
-		\immediate\write\@auxout{%
+		\immediate\write\@mainaux{%
 			\string\csgdef{algpx@indentEnd#1-\FSTop{algpx@indentStack}}{#2}}%
 	\fi
 }
